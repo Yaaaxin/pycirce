@@ -1,0 +1,83 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pycirce"
+version = "0.3.0"
+description = "CIRCE inverse uncertainty quantification: EM/ECME, direct MLE, multi-group, Bayesian (Gibbs, NUTS/LKJ), DIPE, identifiability and predictive validation."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Yaxin Zheng" }]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+io = ["pandas>=2.0"]
+bayes = ["pymc>=5.10"]
+dev = [
+    "pandas>=2.0",
+    "pandas-stubs",
+    "pytest>=8",
+    "pytest-cov>=5",
+    "ruff==0.16.9",
+    "mypy==2.3.1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pycirce"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+markers = ["slow: compiles a PyMC model (about 30 s each); deselect with -m 'not slow'"]
+# Any warning not explicitly expected by a test is a failure.
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["pycirce"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "NPY", "RUF", "SIM", "PT", "D", "C4", "PIE", "RET"]
+ignore = [
+    "D105",  # magic methods
+    "D107",  # __init__ (dataclasses)
+    "N803",  # argument names such as H (matrix) follow the maths
+    "N806",  # local variables such as H, C, L follow the maths
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D"]
+"examples/*" = ["D"]
+"scripts/*" = ["D", "B023", "E501", "SIM115"]  # experiment scripts: loop lambdas called at once, literal source strings
+
+[tool.mypy]
+# NumPy >= 2.3 type stubs use 3.12 syntax; runtime support stays >= 3.10 (ruff UP rules
+# target 3.10, so no newer syntax is used in the package).
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["scipy", "scipy.*", "pymc", "pymc.*"]
+ignore_missing_imports = true
